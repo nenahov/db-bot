@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     bot_token: str = Field(alias="BOT_TOKEN")
     encryption_key: str = Field(alias="ENCRYPTION_KEY")
     sqlite_path: Path = Field(default=BASE_DIR / "data" / "bot.db", alias="SQLITE_PATH")
+    backup_chat_id: str = Field(default="", alias="BACKUP_CHAT_ID")
+    backup_age_recipient: str = Field(default="", alias="BACKUP_AGE_RECIPIENT")
     query_preview_rows: int = Field(default=50, alias="QUERY_PREVIEW_ROWS")
     query_max_rows: int = Field(default=50_000, alias="QUERY_MAX_ROWS")
     query_timeout_sec: int = Field(default=60, alias="QUERY_TIMEOUT_SEC")

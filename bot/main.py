@@ -15,6 +15,7 @@ from bot.middlewares.action_log import ActionLogMiddleware
 from bot.middlewares.auth import AuthMiddleware
 from bot.middlewares.db import DbSessionMiddleware
 from bot.services.crypto import PasswordCipher
+from bot.services.database_backup import create_database_backup, daily_database_backup
 from bot.services.membership import MembershipCache
 from bot.services.result_cache import ResultCache
 
@@ -44,27 +45,38 @@ async def main() -> None:
 
     dp.include_router(setup_routers())
 
-    await bot.set_my_commands(
-        [
-            BotCommand(command="start", description="Главное меню"),
-            BotCommand(command="menu", description="Главное меню"),
-            BotCommand(command="connections", description="Подключения"),
-            BotCommand(command="favorites", description="Избранное"),
-        ]
-    )
-
-    logger.info("Bot starting (polling)")
     try:
-        await dp.start_polling(
-            bot,
-            settings=settings,
-            cipher=cipher,
-            result_cache=result_cache,
-            membership_cache=membership_cache,
+        await bot.set_my_commands(
+            [
+                BotCommand(command="start", description="Главное меню"),
+                BotCommand(command="menu", description="Главное меню"),
+                BotCommand(command="connections", description="Подключения"),
+                BotCommand(command="favorites", description="Избранное"),
+            ]
         )
+
+        backup = create_database_backup(
+            bot,
+            settings.backup_chat_id,
+            settings.sqlite_path,
+            "db-bot",
+            settings.backup_age_recipient,
+        )
+        logger.info("Bot starting (polling)")
+        async with daily_database_backup(backup):
+            await dp.start_polling(
+                bot,
+                settings=settings,
+                cipher=cipher,
+                result_cache=result_cache,
+                membership_cache=membership_cache,
+                close_bot_session=False,
+            )
     finally:
-        await close_db()
-        await bot.session.close()
+        try:
+            await close_db()
+        finally:
+            await bot.session.close()
 
 
 def run() -> None:
